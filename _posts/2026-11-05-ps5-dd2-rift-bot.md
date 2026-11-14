@@ -8,6 +8,8 @@ date: 2026-11-05
 
 > 🎮 测试环境：PS5 Pro，《龙之信条2》游戏版本 4.200.000。其他版本的界面、文字位置可能不同，模板和区域需要重新确认。
 
+> 📦 代码仓库：[Geoffry-Librom/mac-auto-bots](https://github.com/Geoffry-Librom/mac-auto-bots)（本项目在 `games/DragonsDogma2`，含界面模板图），可以直接 clone 下来用。
+
 **本文结构**
 
 1. 效果与整体架构
@@ -798,7 +800,7 @@ Quartz.CGEventPostToPid(self.pid, ev)
 #!/bin/bash
 # 双击：v28 自动挂机 50 轮（自动识别目标随从，不需要输入任何东西）
 cd "$(dirname "$0")" || exit 1
-PY=/Users/你的用户名/venv/bin/python          # ← 改成你的 Python
+PY="${PY:-$HOME/venv/bin/python}"   # ← 你的 Python 不在 ~/venv 就改这里
 "$PY" -c "import Quartz, AppKit" 2>/dev/null || "$PY" -m pip install -q pyobjc-framework-Quartz pyobjc-framework-Cocoa
 caffeinate -dims "$PY" -u dd2_rift_bot_v28.py --mode 0 --loops 50   # caffeinate：挂机期间显示器不睡眠（睡眠/锁屏会让画面冻结）
 ```
@@ -814,10 +816,10 @@ cd "$(dirname "$0")" && touch STOP && echo "已发出停止信号，脚本会在
 
 ### 9.3 主脚本 dd2_rift_bot_v28.py
 
-完整代码约 4200 行，为了让博客加载和构建更快，单独放成了文件：
+完整代码约 4200 行，放在代码仓库 [mac-auto-bots](https://github.com/Geoffry-Librom/mac-auto-bots) 的 `games/DragonsDogma2/` 里（启动脚本和说明也在一起）：
 
-- 👉 [在 GitHub 上查看 dd2_rift_bot_v28.py（带语法高亮、行号）](https://github.com/Geoffry-Librom/Geoffry-Librom.github.io/blob/main/code/dd2_rift_bot_v28.py)
-- 👉 [下载原始文件](/code/dd2_rift_bot_v28.py)
+- 👉 [在 GitHub 上查看 dd2_rift_bot_v28.py（带语法高亮、行号）](https://github.com/Geoffry-Librom/mac-auto-bots/blob/main/games/DragonsDogma2/dd2_rift_bot_v28.py)
+- 👉 [下载原始文件](https://raw.githubusercontent.com/Geoffry-Librom/mac-auto-bots/main/games/DragonsDogma2/dd2_rift_bot_v28.py)
 
 ---
 

@@ -8,6 +8,8 @@ date: 2026-11-06
 
 > 🎮 测试环境：PS5 Pro，《影之刃零》游戏版本 1.302.289。叠加 BUG 可能在后续版本中被修复，请以你手上的版本为准。
 
+> 📦 代码仓库：[Geoffry-Librom/mac-auto-bots](https://github.com/Geoffry-Librom/mac-auto-bots)（本项目在 `games/PhantomBladeZero`），可以直接 clone 下来用。
+
 这是系列第二篇。第一篇做的是《龙之信条2》异界石自动送礼，底层的“后台截图 + 后台发键 + 看门狗”这次**原样复用**，所以这个项目从看录屏到第一版能跑只用了一个晚上。本文重点写**这次新遇到的问题**；Chiaki、BetterDisplay 的基础配置会写全，方便没看过上一篇的读者。
 
 **本文结构**
@@ -58,7 +60,7 @@ date: 2026-11-06
 
 之后的版本：v5 一次连续成功 **121 轮**，v6 一次连续成功 **110 轮**，中间没有一次失败。v10 在 11/08 一次连续跑了 7 小时 47 分钟：**695 轮全部成功、0 次失败**，平均每轮 **40.2 秒**（先叠完 10 件小饰品，再把聚宝盆+1 叠到 768 层）。11/05 晚到 11/06 晚，日志里一共成功叠了 **1,426 层**——后来才发现，其中大约 436 层是白跑的（见 1.4 节）。之后出去刷了一阵，日志里的意识尘埃读数从 86,650 涨到了 294,220，后来又到了 623,738。
 
-v11 在 11/14 一次跑完了整张清单：01:48 开始，截至 21:08 成功叠了 **1,667 层、只失败 1 次**（14:51 装备后读到的格子标题是空的，退回野外后下一轮正常），平均每轮约 **41 秒**。20 件小饰品凌晨 3 点半前全部叠满，聚宝盆+1 在 09:43 叠满 495 层，之后妙手两件、碧血云天+2、残破容器+1 依次叠满，最后剩舞扇+1 和三件 111 层的饰品收尾。
+v11 在 11/14 一次跑完了整张清单：01:48 开始，21:40 全部叠完，一共 **1,711 层、只失败 1 次**（14:51 装备后读到的格子标题是空的，退回野外后下一轮正常），平均每轮约 **41 秒**。20 件小饰品凌晨 3 点半前全部叠满，聚宝盆+1 在 09:43 叠满 495 层，之后妙手两件、碧血云天+2、残破容器+1 依次叠满，最后三件 111 层的饰品和舞扇+1 在 21:30~21:40 叠满，脚本自己停止。
 
 ### 1.4 叠加上限：封顶的是 100 倍，不是层数
 
@@ -206,6 +208,7 @@ PhantomBladeZero/
 ├── run_v11_diagnose.command     # 双击：截一帧打印所有检测结果
 ├── stop_bot.command             # 双击：安全停止
 ├── test_imessage.command        # 双击：发一条测试 iMessage 到手机（见 6.4）
+├── imessage_to.txt              # 接收提醒的手机号 / 邮箱（自己建，只留在本机，不上传）
 ├── reset_stack_count.command    # 双击：所有饰品的累计层数和轮换进度清零（换章节地图后用）
 ├── stack_plan.txt               # ★ 叠加清单：叠哪些饰品、各叠多少层、比例（自己改）
 ├── stack_count.json             # 各饰品累计层数（脚本自动维护）
@@ -417,13 +420,17 @@ Python 脚本
 准备工作：
 
 1. Mac 的“信息”App 登录 Apple ID（Messages → Settings → iMessage）。
-2. 脚本顶部 `IMESSAGE_TO` 填接收消息的**手机号**（`+86...`）或 **Apple ID 邮箱**，留空就不发。
+2. 在脚本同目录新建 `imessage_to.txt`，写一行接收消息的**手机号**（`+86...`）或 **Apple ID 邮箱**，不建就不发。这个文件在仓库的 `.gitignore` 里，不会跟着代码上传，代码里的 `IMESSAGE_TO` 一直是空的。
 3. 第一次发送时，macOS 会问“是否允许 终端 / PyCharm 控制‘信息’”，点允许。点错了就到“系统设置 → 隐私与安全性 → 自动化”里打开。
 
 核心代码（号码和内容作为参数传给 AppleScript，消息里有引号、换行也不会出错；新旧版 macOS 的写法都兼容）：
 
 ```python
-IMESSAGE_TO = ""   # 手机号（+86...）或 Apple ID 邮箱；留空 = 不发
+IMESSAGE_TO = ""   # 代码里留空，实际地址写在同目录的 imessage_to.txt（不上传）
+_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imessage_to.txt")
+if not IMESSAGE_TO and os.path.exists(_f):
+    IMESSAGE_TO = next((ln.strip() for ln in open(_f, encoding="utf-8")
+                        if ln.strip() and not ln.startswith("#")), "")
 
 IMESSAGE_SCRIPT = '''on run argv
     set toWho to item 1 of argv
@@ -466,7 +473,7 @@ This run: 1457 layers. Remaining: 0 layers (~0.0 h)
 - 所以 Mac 的 iMessage 设置里也只剩邮箱（Mac 只显示已注册成功的地址），退出重新登录也没用；
 - 发往这个手机号的 iMessage 自然送不出去（收件人名字变红）。
 
-解决：`IMESSAGE_TO` 改成 **Apple ID 邮箱**，马上就能收到。手机号要重新激活：iPhone 上关掉 iMessage 等一会儿再打开，激活时 iPhone 会给苹果发一条国际短信，国内的卡可能要开通国际短信、等几个小时。
+解决：`imessage_to.txt` 里改成 **Apple ID 邮箱**，马上就能收到。手机号要重新激活：iPhone 上关掉 iMessage 等一会儿再打开，激活时 iPhone 会给苹果发一条国际短信，国内的卡可能要开通国际短信、等几个小时。
 
 两点体会：一是**“能上网”不等于“iMessage 通”**，iMessage 走的是苹果自己的推送通道；二是 **osascript 返回成功只说明“交给信息 App 了”，不代表送达**，所以日志里写“已发送”，手机却可能没收到。真担心漏消息，可以再加一条备用通道（微信的 Server酱 / PushPlus，或 iPhone 的 Bark）。
 
@@ -688,7 +695,7 @@ v6 连续跑了 110 轮之后，在修行页按 □ 又弹不出重置确认框�
 | `RELEARN_NODES` | 重置后要重学的节点。我的号只学了“收放自如 → 海纳百川·一式”；你还学了别的节点，按顺序加进来（每个节点都是从左往右按 → 找），或者跑完自己重新加点 |
 | `SLOT_COST` | 海纳百川·一式的尘埃消耗（10000） |
 | `SMALL_CAP_LIMIT` | 上限小于它的算第一阶段（默认 50） |
-| `IMESSAGE_TO` | 停止时把原因发到手机：填手机号（+86...）或 Apple ID 邮箱，留空 = 不发（见 6.4） |
+| `imessage_to.txt` | 停止 / 断线时把原因发到手机：同目录新建，写一行手机号（+86...）或 Apple ID 邮箱；不建 = 不发（见 6.4） |
 | 每件饰品的上限 | 写在 `stack_plan.txt` 里，按“(100 - 1) ÷ 每层加成”估算（见 1.4） |
 | `KEY_DEAD_WAITS` | 某个键失灵时依次等多少秒再试（默认 60/120/240/480） |
 | `CHIAKI_MENU_WAIT_SEC` | Chiaki 串流菜单关不掉时最多等多久（默认 600 秒） |
@@ -704,7 +711,7 @@ v6 连续跑了 110 轮之后，在修行页按 □ 又弹不出重置确认框�
 2. 首次：双击 `run_v11_diagnose.command`，分别在铃铛菜单、修行页、装备页各跑一次，看日志里的界面判断和 `debug/debug_rois.jpg`。
 3. 写好 `stack_plan.txt`；不知道列表里都有什么，先跑 `run_v11_menu.command` → 6（跑 1 轮并读一遍饰品列表），再打开 `accessory_matrix.txt` 抄名字。
 4. 单步测试：`run_v11_menu.command` → 1（进修行）→ 2（重置+重学）→ 3（退回野外）→ 4（装饰品）→ 5（跑 1 轮）。
-5. 挂机：双击 `run_v11.command`；停止：双击 `stop_bot.command`。清单全部叠完会自己停。想停止时收到手机提醒，填好 `IMESSAGE_TO` 后先双击 `test_imessage.command` 试一下。
+5. 挂机：双击 `run_v11.command`；停止：双击 `stop_bot.command`。清单全部叠完会自己停。想停止时收到手机提醒，建好 `imessage_to.txt` 后先双击 `test_imessage.command` 试一下。
 6. 换章节地图：双击 `reset_stack_count.command`，所有饰品的计数和轮换进度清零。单独改某一件：`~/venv/bin/python pbz_accessory_bot_v11.py --set-count 层数 --name 饰品名`。
 7. 日志在 `debug/logs/`，出问题时把对应时间段的日志和 `debug/` 里的截图一起看。
 
@@ -714,7 +721,7 @@ v6 连续跑了 110 轮之后，在修行页按 □ 又弹不出重置确认框�
 #!/bin/bash
 # 双击：影之刃零 饰品叠加 v11 —— 自动循环（一直跑，双击 stop_bot.command 停止）
 cd "$(dirname "$0")" || exit 1
-PY=/Users/你的用户名/venv/bin/python          # ← 改成你的 Python
+PY="${PY:-$HOME/venv/bin/python}"   # ← 你的 Python 不在 ~/venv 就改这里
 "$PY" -c "import Quartz, AppKit" 2>/dev/null || "$PY" -m pip install -q pyobjc-framework-Quartz pyobjc-framework-Cocoa
 caffeinate -dims "$PY" -u pbz_accessory_bot_v11.py --mode 0   # caffeinate：挂机期间显示器不睡眠
 ```
@@ -727,7 +734,7 @@ caffeinate -dims "$PY" -u pbz_accessory_bot_v11.py --mode 0   # caffeinate：挂
 # 什么时候用：过了不同章节的地图、叠加效果被清掉之后。只想改某一件：
 #   ~/venv/bin/python pbz_accessory_bot_v11.py --set-count 层数 --name 饰品名
 cd "$(dirname "$0")" || exit 1
-PY=/Users/你的用户名/venv/bin/python          # ← 改成你的 Python
+PY="${PY:-$HOME/venv/bin/python}"   # ← 你的 Python 不在 ~/venv 就改这里
 "$PY" pbz_accessory_bot_v11.py --reset-all
 sleep 3
 ```
@@ -748,10 +755,10 @@ cd "$(dirname "$0")" && touch STOP && echo "已发出停止信号，脚本会在
 
 文件开头的注释里按版本写了每次改动对应哪次日志，可以和第 8 节对照着看。
 
-完整代码约 2700 行，为了让博客加载和构建更快，单独放成了文件：
+完整代码约 2700 行，放在代码仓库 [mac-auto-bots](https://github.com/Geoffry-Librom/mac-auto-bots) 的 `games/PhantomBladeZero/` 里（启动脚本和说明也在一起）：
 
-- 👉 [在 GitHub 上查看 pbz_accessory_bot_v11.py（带语法高亮、行号）](https://github.com/Geoffry-Librom/Geoffry-Librom.github.io/blob/main/code/pbz_accessory_bot_v11.py)
-- 👉 [下载原始文件](/code/pbz_accessory_bot_v11.py)
+- 👉 [在 GitHub 上查看 pbz_accessory_bot_v11.py（带语法高亮、行号）](https://github.com/Geoffry-Librom/mac-auto-bots/blob/main/games/PhantomBladeZero/pbz_accessory_bot_v11.py)
+- 👉 [下载原始文件](https://raw.githubusercontent.com/Geoffry-Librom/mac-auto-bots/main/games/PhantomBladeZero/pbz_accessory_bot_v11.py)
 
 ---
 

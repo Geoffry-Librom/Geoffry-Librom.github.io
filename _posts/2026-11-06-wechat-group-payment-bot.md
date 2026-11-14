@@ -4,6 +4,8 @@ title: "Mac + iPhone 镜像：用 Python 视觉识别自动填写微信群收款
 date: 2026-11-06
 ---
 
+> 📦 代码仓库：[Geoffry-Librom/mac-auto-bots](https://github.com/Geoffry-Librom/mac-auto-bots)（本项目在 `wechat/split_bot`）。
+
 在日常团队聚餐、机务班组订餐或部门工会活动中，经常会遇到"每个人消费金额不同"的微信群收款场景。当人数达到几十人时，在手机上挨个搜索人名、核对账单、输入带小数点的金额，不仅耗时费力，还极易看错串行。
 
 借助 **macOS Sequoia + iOS 18 的「iPhone 镜像 (iPhone Mirroring)」** 功能，我们可以将手机画面投射到 Mac 屏幕上，并结合 **Python 计算机视觉（EasyOCR + OpenCV）与键鼠控制（PyAutoGUI）**，打造一个具备"闭环视觉校验"的全自动群收款金额分配机器人。
@@ -91,10 +93,10 @@ pip install mss numpy opencv-python pyautogui pyperclip easyocr torch torchvisio
 
 ## 五、完整源码
 
-完整代码约 670 行，为了让博客加载和构建更快，单独放成了文件：
+完整代码约 670 行，放在代码仓库 [mac-auto-bots](https://github.com/Geoffry-Librom/mac-auto-bots) 的 `wechat/split_bot/` 里（启动脚本和说明也在一起）：
 
-- 👉 [在 GitHub 上查看 wechat_split_bot.py（带语法高亮、行号）](https://github.com/Geoffry-Librom/Geoffry-Librom.github.io/blob/main/code/wechat_split_bot.py)
-- 👉 [下载原始文件](/code/wechat_split_bot.py)
+- 👉 [在 GitHub 上查看 wechat_split_bot.py（带语法高亮、行号）](https://github.com/Geoffry-Librom/mac-auto-bots/blob/main/wechat/split_bot/wechat_split_bot.py)
+- 👉 [下载原始文件](https://raw.githubusercontent.com/Geoffry-Librom/mac-auto-bots/main/wechat/split_bot/wechat_split_bot.py)
 
 > 💡 **运行前准备**：
 > 1. 在 Mac 上打开 **iPhone 镜像 (iPhone Mirroring)**，在手机微信中进入群收款的 **"按人填金额 / Specific Amount"** 页面，确保不要被其他窗口遮挡。
